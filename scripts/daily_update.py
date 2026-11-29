@@ -87,8 +87,13 @@ def main():
     if dropped:
         print(f'확인일 1년 경과 {dropped}곳 정리')
 
+    # ⓿ 네이버지도 즐겨찾기(공유 폴더) 재동기화 — 사용자가 지도에 새로 저장한 곳을 매일 가져온다
+    out_naver = run('fetch_naver.py')
+
     out_new = run('fetch_new.py', '--limit', new_limit, '--queries', os.environ.get('NEW_QUERIES', '160'))
     out_menu = run('fetch_menus.py', '--limit', menu_limit, '--recheck', recheck)
+    # 좌표가 비어 있는 새 항목만 조금씩 채운다(반경 조회용). `maps` 가 없는 러너에서는 스스로 건너뜀
+    out_geo = run('geocode.py', '--limit', os.environ.get('GEO_LIMIT', '120'), '--workers', '3')
 
     info = builder.build()
     menu_count = 0
@@ -109,12 +114,16 @@ def main():
         'price_level': price_level,
         'new_log': out_new.strip().splitlines()[-1] if out_new.strip() else '',
         'menu_log': out_menu.strip().splitlines()[-1] if out_menu.strip() else '',
+        'naver_log': out_naver.strip().splitlines()[-1] if out_naver.strip() else '',
+        'geo_log': out_geo.strip().splitlines()[-1] if out_geo.strip() else '',
     }
     save('last-run.json', report)
     print('\n=== 요약 ===')
     print(f"전체 {report['total']:,}곳 · 대표메뉴 {menu_count:,}곳 · 가격대 {price_level:,}곳")
     print(report['new_log'])
     print(report['menu_log'])
+    print(report['naver_log'])
+    print(report['geo_log'])
 
 
 if __name__ == '__main__':

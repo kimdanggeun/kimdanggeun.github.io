@@ -94,6 +94,11 @@
   .chip.ghost[aria-pressed="true"]{background:linear-gradient(135deg,#5aa9ff,#7f7bff);color:#0a1220}
   .chip.rand{background:linear-gradient(135deg,#2b1f14,#3a2415);border-color:#6b4322;color:var(--accent2);font-weight:700}
   .chip.rand:hover{border-color:var(--accent);color:#fff}
+  .chip.near{border-color:#24405c}
+  .chip.near[aria-pressed="true"]{background:linear-gradient(135deg,#5aa9ff,#7f7bff);color:#08121f;border-color:transparent;font-weight:800}
+  .geoNote{font-size:11.5px;color:#6f7888;align-self:center;line-height:1.35}
+  .geoNote.warn{color:#ffb4a2}
+  .dist{font-size:12px;color:#9fd3ff;font-weight:700}
   select{
     background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;
     padding:7px 9px;font-size:12.5px;font-family:inherit;outline:none;max-width:200px
@@ -270,6 +275,15 @@
       <select id="fDistrict" aria-label="구·시 선택"><option value="">구·시 전체</option></select>
     </div>
     <div class="rowline">
+      <span class="lab">거리</span>
+      <div class="chips" id="radiusChips">
+        <button class="chip near" data-r="5">📍 내 주변 5km</button>
+        <button class="chip near" data-r="10">📍 내 주변 10km</button>
+        <button class="chip near" data-r="20">📍 내 주변 20km</button>
+      </div>
+      <span class="geoNote" id="geoNote">현재 위치를 받아 반경 안의 맛집만 골라 줍니다</span>
+    </div>
+    <div class="rowline">
       <span class="lab">분류</span>
       <div class="chips scroll" id="catChips"></div>
     </div>
@@ -279,14 +293,16 @@
         <button class="chip dig" id="digBtn">✨ 무한 발굴 (5곳)</button>
         <button class="chip dig2" id="rtBtn" aria-pressed="false">📡 실시간 발굴</button>
         <button class="chip rand" id="randBtn">🎲 랜덤 1곳</button>
+        <button class="chip" id="shuffleBtn">🔀 다시 섞기</button>
         <button class="chip ghost" id="onlyVisited" aria-pressed="false">⭐ 다녀온 곳만</button>
         <button class="chip ghost" id="exportBtn">⬇️ 기록 내보내기</button>
       </div>
       <select id="sort" aria-label="정렬" style="margin-left:auto">
-        <option value="default">기본(추천순)</option>
-        <option value="mymark">내 별점 높은 순</option>
-        <option value="name">이름순</option>
+        <option value="random">기본(랜덤 추천)</option>
+        <option value="near">내 주변 가까운 순</option>
+        <option value="name">이름순(가나다)</option>
         <option value="area">지역순</option>
+        <option value="mymark">내 별점 높은 순</option>
       </select>
     </div>
   </div>
@@ -422,8 +438,11 @@ function areaOf(p) {
   return '기타';
 }
 
-/* ── 카테고리(분류 칩) — 한글 가나다순 ─────────────── */
+/* ── 카테고리(분류 칩) — ♾️ 뷔페·리필을 맨 앞에 ─────── */
 const CATS = [
+  { id:'buffet', label:'♾️ 뷔페·리필',
+    test: p => p.lsRaw.indexOf('뷔페·리필') > -1 || p.t.indexOf('리필·무한') > -1 ||
+               /뷔페|리필|무한/.test(p.c + ' ' + p.m + ' ' + p.price) },
   { id:'meat', label:'🥩 고기·술집',
     test: p => /육류|고기|구이|삼겹|곱창|막창|갈비|족발|보쌈|닭갈비|양꼬치|주점|호프|이자카야|맥주/.test(p.c) ||
                p.lsRaw.indexOf('술집') > -1 },
@@ -437,9 +456,6 @@ const CATS = [
   { id:'michelin', label:'⭐ 미슐랭',
     // 미쉐린 가이드 서울·부산 2026 등재(스타·빕 구르망·셀렉티드)만. data/michelin.json → p.mi
     test: p => !!p.mi },
-  { id:'buffet', label:'♾️ 뷔페·리필',
-    test: p => p.lsRaw.indexOf('뷔페·리필') > -1 || p.t.indexOf('리필·무한') > -1 ||
-               /뷔페|리필|무한/.test(p.c + ' ' + p.m + ' ' + p.price) },
   { id:'omakase', label:'🍣 오마카세',
     // 카운터 오마카세(스시·한우·덴푸라·가이세키)만. 큐레이션 data/omakase.json → p.oma
     test: p => !!p.oma },
@@ -491,6 +507,8 @@ const norm = p => {
   q.days = daysSince(q.v);
   q.stale = q.v ? q.days > MAX_AGE_DAYS : false;
   q.area = areaOf(q);
+  q.rnd = Math.random();   // 기본(랜덤 추천) 정렬용 — 새로고침마다 새 값
+  q.dist = null;           // 내 위치를 받은 뒤에만 채워지는 거리(km)
   q.hay = [q.n, q.c, q.a, q.r, q.d, q.m, q.why, q.price, q.pl, q.hours, q.rating, q.mi, q.t.join(' '), q.lsRaw.join(' '), q.ls.join(' ')]
     .join(' ').toLowerCase();
   q.cho = chosungOf(q.hay);
@@ -534,7 +552,7 @@ const otherRegs = regList.filter(r => !isSeoulReg(r)).sort((a, b) => a.localeCom
 });
 
 /* ── 상태 ────────────────────────────────────── */
-const state = { q: '', area: '전체', district: '', cats: [], onlyVisited: false, sort: 'default', shown: 60 };
+const state = { q: '', area: '전체', district: '', cats: [], onlyVisited: false, sort: 'random', shown: 60, radius: 0, pos: null };
 
 /* URL 파라미터 복원 (?q=공덕&area=마포·공덕) */
 try {
@@ -549,6 +567,9 @@ function matches(p) {
   if (state.area === '서울 전체') { if ((p.r || '').indexOf('서울특별시') !== 0) return false; }
   else if (state.area !== '전체' && p.area !== state.area) return false;
   if (state.district && p.r !== state.district) return false;
+  if (state.radius && state.pos) {
+    if (p.dist == null || p.dist > state.radius) return false;
+  }
   if (state.cats.length) {
     let ok = false;
     for (let i = 0; i < state.cats.length; i++) { if (CATBY[state.cats[i]].test(p)) { ok = true; break; } }
@@ -568,21 +589,22 @@ function matches(p) {
 
 function sorted(arr) {
   const a = arr.slice();
-  const rOf = s => parseFloat(s.rating) || 0;
-  const MI = { '3스타': 5, '2스타': 4, '1스타': 3, '빕 구르망': 2, '셀렉티드': 1 };
   if (state.sort === 'name') a.sort((x, y) => x.n.localeCompare(y.n, 'ko'));
   else if (state.sort === 'area') a.sort((x, y) => x.area.localeCompare(y.area, 'ko') || x.n.localeCompare(y.n, 'ko'));
   else if (state.sort === 'mymark') a.sort((x, y) => {
     const r = s => (store[pid(s)] && store[pid(s)].rating) || 0;
     return r(y) - r(x) || x.n.localeCompare(y.n, 'ko');
   });
-  // 기본(추천순): 미쉐린 등급 → 평점 → 가나다
-  else a.sort((x, y) => (MI[y.mi] || 0) - (MI[x.mi] || 0) || rOf(y) - rOf(x) || x.n.localeCompare(y.n, 'ko'));
+  else if (state.sort === 'near' && state.pos) a.sort((x, y) =>
+    (x.dist == null ? 1e9 : x.dist) - (y.dist == null ? 1e9 : y.dist) || x.n.localeCompare(y.n, 'ko'));
+  // 기본(랜덤 추천): 미쉐린·평점과 상관없이 매번 새로 섞인 순서 — 뒷쪽 가게도 앞으로 온다
+  else a.sort((x, y) => x.rnd - y.rnd);
   return a;
 }
 
 /* ── 렌더 유틸 ───────────────────────────────── */
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const fmtDist = km => km == null ? '' : (km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km');
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
@@ -1044,6 +1066,7 @@ function card(p) {
 
   if (p.c) { const d = el('div', 'cat'); d.innerHTML = hl(p.c, q); c.appendChild(d); }
   if (p.a) { const d = el('div', 'addr'); d.innerHTML = '📍 ' + hl(p.a, q); c.appendChild(d); }
+  if (p.dist != null && state.pos) c.appendChild(el('div', 'dist', '🧭 내 위치에서 ' + fmtDist(p.dist)));
   if (p.hours) c.appendChild(el('div', 'addr', '🕒 ' + p.hours));
   if (p.rating) c.appendChild(el('div', 'addr', '⭐ 평점 ' + p.rating));
   if (p.price) { const d = el('div', 'menu'); d.innerHTML = '🍽️ ' + hl(p.price, q); c.appendChild(d); }
@@ -1178,7 +1201,68 @@ function syncChips() {
   document.getElementById('qclear').classList.toggle('on', !!state.q);
   document.getElementById('q').value = state.q;
   document.getElementById('fDistrict').value = state.district;
+  syncRadiusChips();
 }
+
+/* ── 내 주변 반경(현재 위치 기준) ─────────────── */
+const RADIUS_CHIPS = document.getElementById('radiusChips');
+const geoNoteEl = document.getElementById('geoNote');
+function geoNote(txt, warn) {
+  if (!geoNoteEl) return;
+  geoNoteEl.textContent = txt;
+  geoNoteEl.classList.toggle('warn', !!warn);
+}
+function syncRadiusChips() {
+  Array.prototype.forEach.call(RADIUS_CHIPS.querySelectorAll('.chip'), b =>
+    b.setAttribute('aria-pressed', String(+b.dataset.r === state.radius)));
+}
+function computeDistances() {
+  let n = 0;
+  if (!state.pos) return n;
+  ALL.forEach(p => {
+    if (p.lat && p.lon) { p.dist = distanceKm(state.pos.lat, state.pos.lon, p.lat, p.lon); n++; }
+    else p.dist = null;
+  });
+  return n;
+}
+function ensurePos(ok, fail) {
+  if (state.pos) { ok(); return; }
+  if (!navigator.geolocation) { fail('noapi'); return; }
+  geoNote('📍 현재 위치를 확인하는 중…');
+  navigator.geolocation.getCurrentPosition(p => {
+    state.pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+    computeDistances();
+    ok();
+  }, e => fail(e && e.code === 1 ? 'denied' : 'error'),
+  { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 });
+}
+function geoFail(kind) {
+  geoNote(kind === 'denied'
+    ? '위치 접근이 거부됐어요 · 브라우저(사파리) 설정에서 이 사이트의 위치 접근을 허용한 뒤 다시 눌러 주세요'
+    : kind === 'noapi' ? '이 브라우저에서는 위치를 받을 수 없어 반경 조회를 쓸 수 없어요'
+    : '위치를 확인하지 못했어요 · 잠시 뒤 다시 시도해 주세요', true);
+}
+function afterRadius() {
+  const inR = ALL.filter(p => p.dist != null && p.dist <= state.radius).length;
+  const noCoord = ALL.filter(p => p.dist == null).length;
+  geoNote('📍 ' + state.radius + 'km 이내 ' + inR.toLocaleString() + '곳'
+    + (noCoord ? ' · 좌표를 모르는 ' + noCoord + '곳은 제외' : ''), false);
+  syncRadiusChips();
+  render();
+}
+function applyRadius(r) {
+  if (!r) {
+    state.radius = 0;
+    geoNote('현재 위치를 받아 반경 안의 맛집만 골라 줍니다');
+    syncRadiusChips();
+    render();
+    return;
+  }
+  ensurePos(() => { state.radius = r; afterRadius(); }, geoFail);
+}
+Array.prototype.forEach.call(RADIUS_CHIPS.querySelectorAll('.chip'), b => {
+  b.onclick = () => { const r = +b.dataset.r; applyRadius(state.radius === r ? 0 : r); };
+});
 
 /* ── 결과 렌더 ───────────────────────────────── */
 function currentList() { return sorted(ALL.filter(matches)); }
@@ -1189,8 +1273,9 @@ function render() {
   const q = state.q;
 
   const hitText = document.getElementById('hitText');
-  if (q || state.area !== '전체' || state.district || state.cats.length || state.onlyVisited) {
-    hitText.innerHTML = (q ? '“<span class="q">' + escHtml(q) + '</span>” 검색 · ' : '') + '조건에 맞는 <b id="hitNum">' +
+  if (q || state.area !== '전체' || state.district || state.cats.length || state.onlyVisited || state.radius) {
+    hitText.innerHTML = (q ? '“<span class="q">' + escHtml(q) + '</span>” 검색 · ' : '')
+      + (state.radius && state.pos ? '📍 내 주변 ' + state.radius + 'km · ' : '') + '조건에 맞는 <b id="hitNum">' +
       list.length.toLocaleString() + '</b>곳 <span style="opacity:.7">/ 전체 ' + ALL.length.toLocaleString() + '곳</span>';
   } else {
     hitText.innerHTML = '전체 <b id="hitNum">' + list.length.toLocaleString() + '</b>곳';
@@ -1235,12 +1320,29 @@ Array.prototype.forEach.call(document.querySelectorAll('.quick button'), b => {
   b.onclick = () => { state.q = b.dataset.q; state.shown = 60; syncChips(); render(); document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 });
 document.getElementById('fDistrict').onchange = e => { state.district = e.target.value; state.shown = 60; render(); };
-document.getElementById('sort').onchange = e => { state.sort = e.target.value; render(); };
+document.getElementById('sort').onchange = e => {
+  state.sort = e.target.value;
+  if (state.sort === 'near' && !state.pos) {
+    ensurePos(() => render(), k => { geoFail(k); state.sort = 'random'; document.getElementById('sort').value = 'random'; render(); });
+  } else render();
+};
+document.getElementById('shuffleBtn').onclick = () => {
+  ALL.forEach(p => { p.rnd = Math.random(); });
+  state.sort = 'random';
+  document.getElementById('sort').value = 'random';
+  state.shown = 60;
+  render();
+  const m = document.querySelector('main');
+  if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 document.getElementById('onlyVisited').onclick = () => { state.onlyVisited = !state.onlyVisited; state.shown = 60; syncChips(); render(); };
 document.getElementById('more').onclick = () => { state.shown += 90; render(); };
 function resetAll() {
   state.q = ''; state.area = '전체'; state.district = ''; state.cats = [];
-  state.onlyVisited = false; state.shown = 60;
+  state.onlyVisited = false; state.shown = 60; state.radius = 0;
+  state.sort = 'random';
+  document.getElementById('sort').value = 'random';
+  geoNote('현재 위치를 받아 반경 안의 맛집만 골라 줍니다');
   distSel.value = ''; syncChips(); render();
 }
 document.getElementById('resetAll').onclick = resetAll;
@@ -1279,10 +1381,12 @@ function openPicker() {
   document.getElementById('pNaver').style.display = '';
   document.getElementById('pGoogle').style.display = '';
   document.getElementById('pMeta').textContent = [p.area, p.c].filter(Boolean).join(' · ') +
+    (p.dist != null && state.pos ? ' · ' + fmtDist(p.dist) : '') +
     '  (후보 ' + pickPool.length.toLocaleString() + '곳)';
   const body = document.getElementById('pBody');
   body.innerHTML = '';
   if (p.a) { const d = el('div', 'addr', '📍 ' + p.a); body.appendChild(d); }
+  if (p.dist != null && state.pos) body.appendChild(el('div', 'dist', '🧭 내 위치에서 ' + fmtDist(p.dist)));
   if (p.hours) body.appendChild(el('div', 'addr', '🕒 ' + p.hours));
   if (p.rating) body.appendChild(el('div', 'addr', '⭐ 평점 ' + p.rating));
   if (p.price) body.appendChild(el('div', 'menu', '🍽️ ' + p.price));
