@@ -20,7 +20,9 @@
 data/places.json        지도 리스트(전수) — 신규 발굴분 포함
 data/new-places.json    발굴·신상 맛집(2025~26 오픈)
 data/dropped.json       지운 곳(폐업·종료) — 여기 있으면 어떤 소스에서 다시 들어와도 빌드가 뺀다
-data/naver-folders.json 네이버지도 공유 즐겨찾기 폴더 8개(shareId·라벨·태그)
+data/naver-folders.json 네이버지도 공유 즐겨찾기 폴더 목록 — **공유 id 라서 저장소에는 두지 않는다(.gitignore)**.
+                        실제 파일은 저장소 밖 `work/kimdanggeun-naver/folders.json` 에 있고,
+                        `scripts/fetch_naver.py` 가 그걸 먼저 찾는다(없으면 이 파일).
 data/geo-cache.json     주소→좌표 지오코딩 캐시(반경 조회용)
 data/dc-rid.json        가게 ↔ 다이닝코드 rid 캐시
 data/dc-menu.json       다이닝코드에서 읽은 메뉴 캐시
