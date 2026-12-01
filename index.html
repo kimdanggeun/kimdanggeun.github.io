@@ -675,6 +675,8 @@ try {
   if (sp.get('area') && AREAS.indexOf(sp.get('area')) > -1) state.area = sp.get('area');
   if (sp.get('district') && districtSet.has(sp.get('district'))) state.district = sp.get('district');
   if (sp.get('cat')) state.cats = sp.get('cat').split(',').filter(id => CATBY[id]);
+  // 첫 렌더가 주소를 정리하기 전에 숨김 통계 요청을 기억해 둔다
+  if (sp.get('stats') === '1') window.__dgStats = true;
 } catch (e) {}
 
 function matches(p) {
@@ -1770,10 +1772,7 @@ if (brandEl) brandEl.addEventListener('click', () => {
   logoTimer = setTimeout(() => { logoTaps = 0; }, 1600);
   if (logoTaps >= 5) { logoTaps = 0; openAdmin(); }
 });
-try {
-  const sp0 = new URLSearchParams(location.search);
-  if (sp0.get('stats') === '1') openAdmin();
-} catch (e) {}
+if (window.__dgStats) openAdmin();
 
 recordVisit();
 loadComments().then(() => { render(); setupLegacy(); });
