@@ -13,7 +13,9 @@
 - 🔀 **기본 정렬 = 랜덤 추천** — 새로고침할 때마다 순서가 섞여 뒷쪽 가게도 앞에 온다. `🔀 다시 섞기` 버튼으로 바로 다시 섞고, `이름순(가나다)·지역순` 은 정렬 메뉴에 따로 있다
 - 📍 **내 주변 반경** — 현재 위치를 받아 `5km·10km·20km` 안의 맛집만 보기(하버사인 계산). 카드에 `🧭 내 위치에서 2.3km` 표시, 정렬에 `내 주변 가까운 순`
 - ♾️ **분류 칩은 ♾️ 뷔페·리필이 맨 앞**
-- 🗺️ 네이버지도 / 🌍 구글지도 바로가기, 가봄 표시 · 별점 · 댓글(브라우저 localStorage에만 저장)
+- 🗺️ 네이버지도 / 🌍 구글지도 바로가기, 가봄 표시 · 별점(브라우저 localStorage에만 저장)
+- 💬 **한줄 댓글은 서버(Supabase)에 영구 저장** — 누구나 읽고 쓸 수 있고, 내가 쓴 댓글만 이 기기에서 지울 수 있다(기기 토큰 대조). 검색창이 가게명·메뉴·태그뿐 아니라 **댓글 내용·닉네임**까지 찾는다(`💬 댓글 포함 검색`, 기본 켜짐). 이 기기에 남은 옛 localStorage 댓글은 📱로 보이며 상단 배너에서 서버로 옮길 수 있다
+- 📊 **방문자 통계(숨김)** — 주소 끝 `?stats=1` 또는 제목을 다섯 번 누르면 열리고, 관리자 비밀번호가 맞아야만 서버가 값을 준다. 오늘·어제·최근 7일·누적 방문자와 조회수, 인기 댓글을 본다. 방문 수는 브라우저가 만든 임의 토큰으로만 세고 IP·실명은 저장하지 않는다
 
 ## 데이터 구조
 ```
@@ -80,6 +82,21 @@ python3 scripts/fetch_new.py --limit 300 --queries 200
 `data/dropped.json`에 `{"n": 상호, "a": 주소, "why": 이유, "at": 날짜}`를 적으면
 데이터에서 빠지고, 이후 자동 수집에서도 같은 이름은 다시 들어오지 않는다.
 (예: `뚜레쥬르 강남직영점` — 2026-11-27 무한리필 빵뷔페 종료로 삭제)
+
+## 서버(Supabase) 댓글·방문자 통계
+
+같은 Supabase 프로젝트(`kimpree-platform`)에 **김당근 미식 전용 객체만** 추가했다. 기존 테이블은 건드리지 않았다.
+
+- 스키마: `supabase/2026-12-02-danggeun-comments-visits.sql` (2026-12-02 Management API로 적용)
+- 테이블
+  - `danggeun_comments` — `place_id, place_name, nickname(≤20), content(≤200), device, created_at`. RLS: 누구나 SELECT/INSERT(길이·빈 문자열·`< >` 금지), 기기당 10분 10건/하루 60건 제한 트리거. 남의 댓글 삭제 불가
+  - `danggeun_visits` — `(day, vid)` 1행, `views` 누적. 직접 접근 권한 없음(RPC 전용)
+  - `danggeun_admin_secret` / `danggeun_admin_attempt` — 관리자 키는 SHA-256 해시만, 15분에 실패 30회면 차단
+- RPC
+  - `record_danggeun_visit(p_vid)` — 브라우저당 하루 1회 호출(anon 실행 가능)
+  - `delete_danggeun_comment(p_id, p_device)` — 그 기기 토큰과 일치하는 행만 삭제
+  - `get_danggeun_visit_stats(p_key)` — 키가 맞아야만 JSON 반환(틀리면 28000 예외)
+- 프런트는 공개(publishable) 키만 쓴다. 통계 비밀번호는 저장소에 없고 DB 해시로만 존재한다. 비밀번호는 `work/kimdanggeun-secrets/admin_passcode.txt`(저장소 밖)에 두고, 바꾸려면 위 SQL의 `danggeun_admin_secret` upsert 부분을 다시 실행한다.
 
 ## 그 밖에
 - 🆕 신상 맛집(2025~26) · 🕓 확인일(`v`) 기준 1년 지난 항목 자동 제외
