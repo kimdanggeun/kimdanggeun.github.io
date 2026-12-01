@@ -161,6 +161,42 @@
   .cform button{background:var(--panel2);border:1px solid var(--line);color:#c3ccd9;border-radius:9px;
     padding:7px 10px;font-size:12px;cursor:pointer;font-family:inherit;flex:0 0 auto}
   .cform button:hover{border-color:var(--accent);color:#fff}
+  .cform button[disabled]{opacity:.55;cursor:progress}
+  .cmtempty{color:#6f7888;font-size:11.5px;padding:1px 2px 3px}
+  .cmt.local{opacity:.82;border:1px dashed #3a4250}
+  .b.cm{color:#ffcf9a;border-color:#4a3524}
+
+  /* ── 이 기기 옛 댓글 안내 ────────────── */
+  .legacybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(255,138,61,.09);
+    border:1px solid #4a3524;border-radius:11px;padding:9px 11px;margin:10px 0 0;font-size:12.5px;color:#ffd9b8}
+  .legacybar[hidden]{display:none}
+  .legacybar button{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;
+    padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  .legacybar button[disabled]{opacity:.55;cursor:progress}
+
+  /* ── (숨김) 방문자 통계 ──────────────── */
+  .adminwrap{position:fixed;inset:0;background:rgba(6,8,12,.86);backdrop-filter:blur(4px);z-index:80;
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .adminwrap[hidden]{display:none}
+  .adminpane{background:linear-gradient(180deg,#1c212b,#141821);border:1px solid #3a3524;border-radius:18px;
+    max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .adminhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+  .adminhead button{background:transparent;border:0;color:var(--dim);font-size:19px;cursor:pointer;line-height:1;font-family:inherit}
+  .admintip{color:var(--dim);font-size:12px;margin:0 0 10px;line-height:1.55}
+  .adminrow{display:flex;gap:6px}
+  .adminrow input{flex:1;min-width:0;background:#12151b;border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:10px;font-size:13px;font-family:inherit;outline:none}
+  .adminrow button{background:linear-gradient(135deg,#ff8a3d,#ff5f6d);border:0;color:#1a0f08;font-weight:800;
+    border-radius:10px;padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px}
+  .adminerr{color:#ff8a8a;font-size:12px;min-height:16px;margin:8px 0 0}
+  .agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 6px}
+  .agrid div{background:rgba(255,255,255,.045);border-radius:10px;padding:9px 11px}
+  .agrid b{display:block;font-size:19px;letter-spacing:-.5px}
+  .agrid span{color:var(--dim);font-size:11.5px}
+  .adminpane h3{font-size:12.5px;color:var(--accent);margin:15px 0 5px;letter-spacing:.4px}
+  .arow{display:flex;justify-content:space-between;gap:8px;font-size:12.3px;color:#cfd7e3;
+    padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .arow em{font-style:normal;color:#8d97a6;flex:0 0 auto;font-size:11.5px}
 
   .foot{color:var(--dim);font-size:11.5px}
   .more{display:block;width:100%;margin:18px 0 0;padding:13px;background:var(--panel2);border:1px dashed var(--line);
@@ -237,7 +273,7 @@
     <div class="searchbar">
       <span class="ic">🔍</span>
       <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
-        placeholder="맛집 이름 · 동네 · 메뉴 · 태그  (예: 공덕, 밀면, ㄱㅁㅅ)" aria-label="맛집 통합 검색" />
+        placeholder="맛집 이름 · 동네 · 메뉴 · 태그 · 💬 댓글  (예: 공덕, 밀면, ㄱㅁㅅ)" aria-label="맛집 통합 검색" />
       <button id="qclear" title="검색어 지우기" aria-label="검색어 지우기">✕</button>
     </div>
   </div>
@@ -257,6 +293,12 @@
   <div class="hitbar" id="hitbar">
     <span id="hitText">전체 <b id="hitNum">0</b>곳</span>
     <button id="resetAll">조건 초기화</button>
+  </div>
+
+  <div class="legacybar" id="legacyBar" hidden>
+    <span id="legacyMsg"></span>
+    <button id="legacyGo">☁️ 서버로 옮기기</button>
+    <button id="legacySkip">나중에</button>
   </div>
 
   <div class="stats">
@@ -296,6 +338,7 @@
         <button class="chip" id="shuffleBtn">🔀 다시 섞기</button>
         <button class="chip ghost" id="onlyVisited" aria-pressed="false">⭐ 다녀온 곳만</button>
         <button class="chip ghost" id="exportBtn">⬇️ 기록 내보내기</button>
+        <button class="chip ghost" id="cmtSearch" aria-pressed="false">💬 댓글 포함 검색</button>
       </div>
       <select id="sort" aria-label="정렬" style="margin-left:auto">
         <option value="random">기본(랜덤 추천)</option>
@@ -311,7 +354,7 @@
 <main>
   <div class="meta">
     <span id="count">—</span>
-    <span id="hint">카드 아래에 한줄 댓글을 남길 수 있어요 · <b>/</b> 키로 바로 검색</span>
+    <span id="hint">카드 아래 한줄 댓글은 모두에게 보여요 · <b>/</b> 키로 바로 검색 · 💬 댓글 포함 검색</span>
   </div>
   <div class="grid" id="grid"></div>
   <button class="more" id="more" hidden>더 보기</button>
@@ -338,7 +381,19 @@
   </div>
 </main>
 
-<p class="credits">🥕 김당근 미식 — 미식 지도 &amp; 맛집 검색기 · 각 항목의 <b>확인일</b>(최근 1년 이내)을 함께 관리하고, 1년이 지난 정보는 자동으로 목록에서 뺍니다. 그래도 가격·영업시간은 바뀔 수 있으니 방문 전 한 번 더 확인하세요. 별점·댓글·가봄 기록·취향 학습은 서버로 보내지 않고 이 브라우저(localStorage)에만 저장됩니다. 📡 실시간 발굴은 OpenStreetMap(Overpass·Nominatim) 공개 데이터를 씁니다.</p>
+<p class="credits">🥕 김당근 미식 — 미식 지도 &amp; 맛집 검색기 · 각 항목의 <b>확인일</b>(최근 1년 이내)을 함께 관리하고, 1년이 지난 정보는 자동으로 목록에서 뺍니다. 그래도 가격·영업시간은 바뀔 수 있으니 방문 전 한 번 더 확인하세요. 별점·가봄 기록·취향 학습은 이 브라우저(localStorage)에만 저장되고, <b>한줄 댓글만 서버(Supabase)에 저장</b>돼 모두에게 보입니다(닉네임은 직접 적은 이름, IP·실명은 받지 않습니다). 방문 수는 브라우저가 만든 익명 토큰으로만 셉니다. 📡 실시간 발굴은 OpenStreetMap(Overpass·Nominatim) 공개 데이터를 씁니다.</p>
+
+<div class="adminwrap" id="adminWrap" hidden>
+  <div class="adminpane" role="dialog" aria-modal="true" aria-label="방문자 통계">
+    <div class="adminhead"><b>📊 김당근 미식 · 방문자 통계</b><button id="adminX" aria-label="닫기">✕</button></div>
+    <div id="adminLogin">
+      <p class="admintip">관리자 비밀번호를 넣으면 오늘·어제·최근 7일·누적 방문자와 인기 댓글이 보입니다.<br />이 화면은 주소 끝에 <b>?stats=1</b>을 붙이거나 제목(🥕 김당근 미식)을 다섯 번 눌러도 열립니다. 비밀번호가 없으면 아무 값도 나오지 않습니다.</p>
+      <div class="adminrow"><input id="adminPw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" /><button id="adminGo">확인</button></div>
+      <p class="adminerr" id="adminErr"></p>
+    </div>
+    <div id="adminBody" hidden></div>
+  </div>
+</div>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="pName">
   <div class="picker">
@@ -373,6 +428,65 @@ try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 
 const pid = p => p.osm ? 'o' + p.osm : p.sid ? 's' + p.sid : 'n' + (p.n + '|' + p.a).replace(/\s+/g, '').slice(0, 60);
+
+/* ── 서버(Supabase) — 영구 댓글 · 익명 방문자 수 ──────────────
+   공개(publishable) 키만 쓴다. 테이블은 RLS로 잠겨 있어 읽기·쓰기 범위가 서버에서 정해진다. */
+const SB = {
+  url: 'https://mujwhyxeianqjhxlzbhy.supabase.co',
+  key: 'sb_publishable_xPD63VFCJY8BBuow_D531g_GhGEWZtt'
+};
+function sbReq(path, opt) {
+  const o = opt || {};
+  const h = { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json' };
+  if (o.prefer) h.Prefer = o.prefer;
+  return fetch(SB.url + path, {
+    method: o.method || 'GET',
+    headers: h,
+    body: o.body ? JSON.stringify(o.body) : undefined
+  }).then(r => r.text().then(t => {
+    let d = null;
+    try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
+    if (!r.ok) {
+      const err = new Error((d && d.message) || ('HTTP ' + r.status));
+      err.status = r.status;
+      throw err;
+    }
+    return d;
+  }));
+}
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function randId(n) {
+  const A = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s = '';
+  try {
+    const a = new Uint8Array(n);
+    crypto.getRandomValues(a);
+    for (let i = 0; i < n; i++) s += A[a[i] % A.length];
+  } catch (e) {
+    for (let i = 0; i < n; i++) s += A[Math.floor(Math.random() * A.length)];
+  }
+  return s;
+}
+const DEVKEY = 'kimdanggeun.dev.v1', VIDKEY = 'kimdanggeun.vid.v1', VDAYKEY = 'kimdanggeun.visitday.v1', MINEKEY = 'kimdanggeun.mine.v1';
+let DEVICE = lsGet(DEVKEY, '');
+if (!DEVICE) { DEVICE = 'd' + randId(22); lsSet(DEVKEY, DEVICE); }
+let MINE = {};
+try { MINE = JSON.parse(lsGet(MINEKEY, '{}')) || {}; } catch (e) { MINE = {}; }
+const saveMine = () => lsSet(MINEKEY, JSON.stringify(MINE));
+
+/* 댓글: place_id → [{id,k,t,d,mine}] · 검색용 텍스트·초성 캐시 */
+const CMT = {};
+const CMT_IDX = {};
+function cmtIndex(id) {
+  const arr = CMT[id] || [];
+  const txt = arr.map(c => ((c.k || '') + ' ' + (c.t || ''))).join(' ').toLowerCase();
+  CMT_IDX[id] = { txt: txt, cho: chosungOf(txt) };
+}
+function cmtAdd(id, cm) {
+  (CMT[id] || (CMT[id] = [])).unshift(cm);
+  cmtIndex(id);
+}
 
 /* ── 초성 검색 유틸 ───────────────────────────── */
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -552,7 +666,7 @@ const otherRegs = regList.filter(r => !isSeoulReg(r)).sort((a, b) => a.localeCom
 });
 
 /* ── 상태 ────────────────────────────────────── */
-const state = { q: '', area: '전체', district: '', cats: [], onlyVisited: false, sort: 'random', shown: 60, radius: 0, pos: null };
+const state = { q: '', area: '전체', district: '', cats: [], onlyVisited: false, withComments: true, sort: 'random', shown: 60, radius: 0, pos: null };
 
 /* URL 파라미터 복원 (?q=공덕&area=마포·공덕) */
 try {
@@ -577,12 +691,25 @@ function matches(p) {
   }
   if (state.onlyVisited && !(store[pid(p)] && store[pid(p)].visited)) return false;
   if (state.q) {
-    if (isChosung(state.q)) {
-      if (p.cho.indexOf(state.q) === -1) return false;
-    } else {
+    let ok;
+    if (isChosung(state.q)) ok = p.cho.indexOf(state.q) > -1;
+    else {
       const parts = state.q.toLowerCase().split(' ').filter(Boolean);
-      for (let i = 0; i < parts.length; i++) { if (p.hay.indexOf(parts[i]) === -1) return false; }
+      ok = true;
+      for (let i = 0; i < parts.length; i++) { if (p.hay.indexOf(parts[i]) === -1) { ok = false; break; } }
     }
+    // 입력한 말이 댓글 내용·닉네임에 있어도 찾는다
+    if (!ok && state.withComments) {
+      const ix = CMT_IDX[pid(p)];
+      if (!ix || !ix.txt) return false;
+      if (isChosung(state.q)) ok = ix.cho.indexOf(state.q) > -1;
+      else {
+        const parts = state.q.toLowerCase().split(' ').filter(Boolean);
+        ok = true;
+        for (let i = 0; i < parts.length; i++) { if (ix.txt.indexOf(parts[i]) === -1) { ok = false; break; } }
+      }
+    }
+    if (!ok) return false;
   }
   return true;
 }
@@ -1035,6 +1162,7 @@ function relTime(ts) {
   return (t.getMonth() + 1) + '.' + t.getDate();
 }
 function commentsOf(rec) {
+  if (!rec) return [];
   if (rec.comments && rec.comments.length) return rec.comments;
   if (rec.memo) return [{ k: '나', t: rec.memo, d: 0 }];
   return [];
@@ -1060,6 +1188,8 @@ function card(p) {
   if (p.rt) badges.appendChild(el('span', 'b rt', '📡 실시간'));
   p.ls.slice(0, 2).forEach(l => badges.appendChild(el('span', 'b list', l)));
   p.t.slice(0, 3).forEach(t => { const b = el('span', 'b tag'); b.innerHTML = '#' + hl(t, q); badges.appendChild(b); });
+  const nCmt = (CMT[id] ? CMT[id].length : 0) + commentsOf(store[id]).length;
+  if (nCmt) badges.appendChild(el('span', 'b cm', '💬 ' + nCmt));
   left.appendChild(badges);
   top.appendChild(left);
   c.appendChild(top);
@@ -1108,38 +1238,64 @@ function card(p) {
   }
   c.appendChild(stars);
 
-  /* 💬 한줄 댓글 */
+  /* 💬 한줄 댓글 — 서버(Supabase) 저장 · 이 기기의 옛 댓글은 📱 로 */
   const box = el('div', 'cbox');
   const list = el('div', 'clist');
   const drawList = () => {
-    const items = commentsOf(store[id] || rec);
+    const items = CMT[id] || [];
     list.innerHTML = '';
-    items.forEach((cm, idx) => {
+    items.forEach(cm => {
       const line = el('div', 'cmt');
       line.appendChild(el('span', 'who', cm.k || '익명'));
       line.appendChild(el('span', 'txt', cm.t));
       line.appendChild(el('span', 'when', relTime(cm.d)));
+      if (cm.mine) {
+        const del = el('button', 'del', '✕');
+        del.setAttribute('aria-label', '내 댓글 삭제');
+        del.onclick = () => {
+          if (!confirm('이 댓글을 지울까요?')) return;
+          sbReq('/rest/v1/rpc/delete_danggeun_comment', { method: 'POST', body: { p_id: cm.id, p_device: DEVICE } })
+            .then(n => {
+              if (!n) { alert('이 기기에서 쓴 댓글만 지울 수 있어요.'); return; }
+              const arr = CMT[id] || [];
+              const i = arr.indexOf(cm);
+              if (i > -1) arr.splice(i, 1);
+              delete MINE[cm.id]; saveMine(); cmtIndex(id); render();
+            })
+            .catch(err => alert('삭제 실패: ' + err.message));
+        };
+        line.appendChild(del);
+      }
+      list.appendChild(line);
+    });
+    const legacy = commentsOf(store[id]);
+    legacy.forEach((cm, idx) => {
+      const line = el('div', 'cmt local');
+      line.appendChild(el('span', 'who', cm.k || '나'));
+      line.appendChild(el('span', 'txt', cm.t));
+      line.appendChild(el('span', 'when', '📱 이 기기'));
       const del = el('button', 'del', '✕');
-      del.setAttribute('aria-label', '댓글 삭제');
+      del.setAttribute('aria-label', '이 기기에 저장된 댓글 삭제');
       del.onclick = () => {
         const s = store[id] || (store[id] = {});
         const live = commentsOf(s);
         live.splice(idx, 1);
-        s.comments = live; delete s.memo; save(); drawList();
+        s.comments = live; delete s.memo; save(); drawList(); render();
       };
       line.appendChild(del);
       list.appendChild(line);
     });
+    if (!list.childNodes.length) list.appendChild(el('div', 'cmtempty', '아직 댓글이 없어요 — 첫 한줄 남겨 보세요'));
   };
   drawList();
   box.appendChild(list);
 
   const form = el('form', 'cform');
   const nick = el('input', 'ck');
-  nick.placeholder = '닉네임(선택)'; nick.maxLength = 12; nick.autocomplete = 'off';
+  nick.placeholder = '닉네임(선택)'; nick.maxLength = 20; nick.autocomplete = 'off';
   nick.setAttribute('aria-label', '닉네임 (선택)');
   const txt = el('input', 'ct');
-  txt.placeholder = '💬 한줄 댓글 남기기...'; txt.maxLength = 120; txt.autocomplete = 'off';
+  txt.placeholder = '💬 한줄 댓글 남기기...'; txt.maxLength = 200; txt.autocomplete = 'off';
   txt.setAttribute('aria-label', '한줄 댓글');
   const send = el('button', '', '등록'); send.type = 'submit';
   form.appendChild(nick); form.appendChild(txt); form.appendChild(send);
@@ -1147,14 +1303,24 @@ function card(p) {
     e.preventDefault();
     const t = txt.value.trim();
     if (!t) { txt.focus(); return; }
-    const s = store[id] || (store[id] = {});
-    const live = commentsOf(s);
-    live.unshift({ k: nick.value.trim() || '익명', t: t.slice(0, 120), d: Date.now() });
-    s.comments = live; delete s.memo; save();
-    learnPlace(p, 1.5);
-    txt.value = ''; nick.value = '';
-    drawList();
-    txt.blur();
+    const nickV = nick.value.trim().slice(0, 20) || '익명';
+    send.disabled = true; send.textContent = '⏳';
+    sbReq('/rest/v1/danggeun_comments', {
+      method: 'POST', prefer: 'return=representation',
+      body: {
+        place_id: id.slice(0, 200), place_name: (p.n || '').slice(0, 120),
+        nickname: nickV, content: t.slice(0, 200), device: DEVICE
+      }
+    }).then(rows => {
+      const r = (rows && rows[0]) || {};
+      cmtAdd(id, { id: r.id, k: nickV, t: t.slice(0, 200), d: Date.parse(r.created_at) || Date.now(), mine: true });
+      if (r.id) { MINE[r.id] = 1; saveMine(); }
+      learnPlace(p, 1.5);
+      txt.value = ''; nick.value = '';
+      render();
+    }).catch(err => {
+      alert('댓글 저장 실패: ' + err.message);
+    }).then(() => { send.disabled = false; send.textContent = '등록'; });
   };
   box.appendChild(form);
   c.appendChild(box);
@@ -1198,6 +1364,8 @@ function syncChips() {
   Array.prototype.forEach.call(areaChips.querySelectorAll('.chip'), b => b.setAttribute('aria-pressed', String(b.dataset.area === state.area)));
   Array.prototype.forEach.call(catChips.children, b => b.setAttribute('aria-pressed', String(state.cats.indexOf(b.dataset.cat) > -1)));
   document.getElementById('onlyVisited').setAttribute('aria-pressed', String(state.onlyVisited));
+  const cmtChipEl = document.getElementById('cmtSearch');
+  if (cmtChipEl) cmtChipEl.setAttribute('aria-pressed', String(state.withComments));
   document.getElementById('qclear').classList.toggle('on', !!state.q);
   document.getElementById('q').value = state.q;
   document.getElementById('fDistrict').value = state.district;
@@ -1436,6 +1604,179 @@ document.getElementById('sNew').textContent = ALL.filter(p => p.nw).length;
 distSel.value = state.district;
 syncChips();
 render();
+
+/* ── 댓글 포함 검색 칩 ────────────────────── */
+document.getElementById('cmtSearch').onclick = () => {
+  state.withComments = !state.withComments;
+  state.shown = 60;
+  syncChips(); render();
+};
+
+/* ── 익명 방문 기록(브라우저당 하루 1번 호출 · 토큰은 임의값) ── */
+function recordVisit() {
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  if (lsGet(VDAYKEY, '') === today) return;
+  let vid = lsGet(VIDKEY, '');
+  if (!vid) { vid = 'v' + randId(26); lsSet(VIDKEY, vid); }
+  sbReq('/rest/v1/rpc/record_danggeun_visit', { method: 'POST', body: { p_vid: vid } })
+    .then(() => lsSet(VDAYKEY, today))
+    .catch(() => {});
+}
+
+/* ── 서버 댓글 불러오기 ───────────────────── */
+function loadComments() {
+  return sbReq('/rest/v1/danggeun_comments?select=id,place_id,nickname,content,created_at&order=created_at.desc&limit=1000')
+    .then(rows => {
+      (rows || []).forEach(r => {
+        const id = r.place_id;
+        (CMT[id] || (CMT[id] = [])).push({
+          id: r.id, k: r.nickname, t: r.content,
+          d: Date.parse(r.created_at) || 0, mine: !!MINE[r.id]
+        });
+      });
+      Object.keys(CMT).forEach(cmtIndex);
+    })
+    .catch(err => { console.warn('[김당근 미식] 댓글 서버 연결 실패:', err.message); });
+}
+
+/* ── 이 기기에 남아 있는 옛(localStorage) 댓글을 서버로 ── */
+const P_BY_ID = {};
+ALL.forEach(p => { P_BY_ID[pid(p)] = p; });
+function legacyCount() {
+  let n = 0;
+  Object.keys(store).forEach(k => { n += commentsOf(store[k]).length; });
+  return n;
+}
+function setupLegacy() {
+  const bar = document.getElementById('legacyBar');
+  const n = legacyCount();
+  if (!n) { bar.hidden = true; return; }
+  document.getElementById('legacyMsg').textContent =
+    '📱 이 기기에만 저장된 옛 댓글 ' + n + '개가 있어요. 서버에 올리면 모두에게 보입니다.';
+  bar.hidden = false;
+  document.getElementById('legacySkip').onclick = () => { bar.hidden = true; };
+  document.getElementById('legacyGo').onclick = () => {
+    const go = document.getElementById('legacyGo');
+    go.disabled = true; go.textContent = '⏳ 올리는 중…';
+    const jobs = [];
+    Object.keys(store).forEach(k => {
+      const pre = P_BY_ID[k];
+      commentsOf(store[k]).forEach(cm => {
+        const t = String(cm.t || '').trim().slice(0, 200);
+        if (!t) return;
+        jobs.push({ key: k, cm: cm, body: {
+          place_id: k.slice(0, 200),
+          place_name: ((pre && pre.n) || '').slice(0, 120),
+          nickname: (String(cm.k || '익명').slice(0, 20) || '익명'),
+          content: t, device: DEVICE } });
+      });
+    });
+    if (!jobs.length) { bar.hidden = true; return; }
+    let i = 0;
+    const step = () => {
+      if (i >= jobs.length) {
+        go.textContent = '✅ 올렸어요';
+        setTimeout(() => { bar.hidden = true; }, 1400);
+        render();
+        return;
+      }
+      const job = jobs[i++];
+      sbReq('/rest/v1/danggeun_comments', { method: 'POST', prefer: 'return=representation', body: job.body })
+        .then(rows => {
+          const r = (rows && rows[0]) || {};
+          if (r.id) { MINE[r.id] = 1; saveMine(); }
+          const s = store[job.key];
+          if (s) {
+            const live = commentsOf(s).slice();
+            const at = live.findIndex(x => x === job.cm || (x.t === job.cm.t && x.d === job.cm.d));
+            if (at > -1) live.splice(at, 1);
+            if (live.length) s.comments = live; else delete s.comments;
+            if (s.memo && job.cm.t === s.memo) delete s.memo;
+            save();
+          }
+          step();
+        })
+        .catch(err => {
+          go.disabled = false; go.textContent = '☁️ 다시 시도';
+          console.warn('[김당근 미식] 옛 댓글 올리기 실패:', err.message);
+        });
+    };
+    step();
+  };
+}
+
+/* ── (숨김) 방문자 통계 — 비밀번호가 맞을 때만 서버가 값을 준다 ── */
+function fmtN(n) { return (n || 0).toLocaleString(); }
+function renderStats(d) {
+  const body = document.getElementById('adminBody');
+  const daily = d.daily || [], popular = d.popular || [], recent = d.recent || [];
+  let html = '';
+  html += '<div class="agrid">'
+    + '<div><b>' + fmtN(d.today) + '</b><span>오늘 방문자 · 조회 ' + fmtN(d.today_views) + '</span></div>'
+    + '<div><b>' + fmtN(d.yesterday) + '</b><span>어제 방문자</span></div>'
+    + '<div><b>' + fmtN(d.last7) + '</b><span>최근 7일 · 조회 ' + fmtN(d.last7_views) + '</span></div>'
+    + '<div><b>' + fmtN(d.total) + '</b><span>누적 방문자 · 조회 ' + fmtN(d.total_views) + '</span></div>'
+    + '<div><b>' + fmtN(d.comments_today) + '</b><span>오늘 댓글</span></div>'
+    + '<div><b>' + fmtN(d.comments_total) + '</b><span>누적 댓글</span></div>'
+    + '</div>';
+  if (daily.length) {
+    html += '<h3>최근 14일</h3>';
+    daily.forEach(r => {
+      html += '<div class="arow"><span>' + escHtml(r.day) + '</span><em>방문자 ' + fmtN(r.visitors) + ' · 조회 ' + fmtN(r.views) + '</em></div>';
+    });
+  }
+  if (popular.length) {
+    html += '<h3>댓글 많은 곳</h3>';
+    popular.forEach(r => {
+      html += '<div class="arow"><span>' + escHtml(r.place_name || '(이름 없음)') + '</span><em>💬 ' + fmtN(r.count) + '</em></div>';
+    });
+  }
+  if (recent.length) {
+    html += '<h3>최근 댓글</h3>';
+    recent.forEach(r => {
+      const t = String(r.content || '').slice(0, 70);
+      html += '<div class="arow"><span>' + escHtml(r.place_name || '') + ' · <b>' + escHtml(r.nickname || '익명') + '</b> — ' + escHtml(t) + '</span></div>';
+    });
+  }
+  body.innerHTML = html;
+  document.getElementById('adminLogin').hidden = true;
+  body.hidden = false;
+}
+function openAdmin() {
+  document.getElementById('adminWrap').hidden = false;
+  const pw = document.getElementById('adminPw');
+  if (pw) setTimeout(() => pw.focus(), 80);
+}
+function adminLogin() {
+  const pw = document.getElementById('adminPw').value.trim();
+  const err = document.getElementById('adminErr');
+  if (!pw) { err.textContent = '비밀번호를 넣어 주세요.'; return; }
+  err.textContent = '확인 중…';
+  sbReq('/rest/v1/rpc/get_danggeun_visit_stats', { method: 'POST', body: { p_key: pw } })
+    .then(d => { err.textContent = ''; renderStats(d || {}); })
+    .catch(e => { err.textContent = e.message || '확인하지 못했어요.'; });
+}
+document.getElementById('adminGo').onclick = adminLogin;
+document.getElementById('adminPw').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); adminLogin(); } };
+document.getElementById('adminX').onclick = () => { document.getElementById('adminWrap').hidden = true; };
+document.getElementById('adminWrap').onclick = e => {
+  if (e.target === document.getElementById('adminWrap')) document.getElementById('adminWrap').hidden = true;
+};
+let logoTaps = 0, logoTimer = 0;
+const brandEl = document.querySelector('.brand');
+if (brandEl) brandEl.addEventListener('click', () => {
+  logoTaps += 1;
+  clearTimeout(logoTimer);
+  logoTimer = setTimeout(() => { logoTaps = 0; }, 1600);
+  if (logoTaps >= 5) { logoTaps = 0; openAdmin(); }
+});
+try {
+  const sp0 = new URLSearchParams(location.search);
+  if (sp0.get('stats') === '1') openAdmin();
+} catch (e) {}
+
+recordVisit();
+loadComments().then(() => { render(); setupLegacy(); });
 </script>
 </body>
 </html>
