@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="refresh" content="0; url=https://kimdanggeun-food.vercel.app/">
+<title>🥕 김당근 미식 — 새 주소로 이동합니다</title>
+<style>
+  html,body{margin:0;height:100%;background:#fffaf3;color:#3d2c1e;
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+  .box{max-width:420px;text-align:center}
+  .emoji{font-size:44px;line-height:1}
+  h1{font-size:19px;margin:14px 0 8px}
+  p{margin:6px 0;color:#6b5a49;font-size:14px}
+  a.btn{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:999px;
+    background:#ff7a1a;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="box">
+  <div class="emoji">🥕</div>
+  <h1>김당근 미식이 새 주소로 옮겼어요</h1>
+  <p>잠시 뒤 자동으로 이동합니다.</p>
+  <a class="btn" id="go" href="https://kimdanggeun-food.vercel.app/">지금 이동하기 →</a>
+</div></div>
+<script>
+(function(){
+  var to = 'https://kimdanggeun-food.vercel.app/' + (location.search || '') + (location.hash || '');
+  var a = document.getElementById('go');
+  if (a) a.href = to;
+  try { location.replace(to); } catch (e) {}
+})();
+</script>
+</body>
+</html>
